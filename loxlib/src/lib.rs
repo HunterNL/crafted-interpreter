@@ -40,7 +40,7 @@ pub enum TokenKind {
     // Literals.
     Identifier(String),
     String(String),
-    Number(String),
+    Number(f64),
 
     // Keywords.
     And,
@@ -107,6 +107,19 @@ impl<'a> Scanner<'a> {
         }
         self.source = self.source.get(1..self.source.len()).unwrap();
         true
+    }
+
+    fn matches_predicate<P>(&mut self, func: P) -> bool
+    where
+        P: FnOnce(char) -> bool,
+    {
+        let out = self.source.chars().next();
+        if out.is_some_and(func) {
+            self.source = self.source.get(1..self.source.len()).unwrap();
+            true
+        } else {
+            false
+        }
     }
 
     fn peek(&self) -> Option<char> {
@@ -180,6 +193,8 @@ impl<'a> Scanner<'a> {
                 }
             }
             '"' => self.string_literal(),
+            num if num.is_ascii_digit() => self.number_literal(num),
+
             _ => None,
         }
     }
@@ -202,6 +217,29 @@ impl<'a> Scanner<'a> {
     fn string_literal(&mut self) -> Option<TokenKind> {
         let content = self.seek('"')?;
         Some(TokenKind::String(content))
+    }
+
+    fn number_literal(&mut self, initial_char: char) -> Option<TokenKind> {
+        let mut out = String::new();
+        out.push(initial_char);
+        loop {
+            let peek = self.peek();
+            if peek.is_some_and(is_number_component) {
+                out.push(self.advance().unwrap());
+            } else {
+                let f: f64 = out.parse().unwrap();
+                return Some(TokenKind::Number(f));
+            }
+        }
+    }
+}
+
+fn is_number_component(c: char) -> bool {
+    match c {
+        num if num.is_ascii_digit() => true,
+        // '-' => true,
+        '.' => true,
+        _ => false,
     }
 }
 
@@ -260,6 +298,36 @@ mod tests {
                 "*\"foo\"",
                 vec![TK::Star, TK::String("foo".to_string()), TK::Eof],
             ),
+        ] {
+            let output = Scanner::new(input).scan_tokens();
+            assert_eq!(&output, expected);
+
+            // assert!(false)
+        }
+    }
+
+    #[test]
+    fn number_literals() {
+        for (input, expected) in &[
+            ("1", vec![TK::Number(1.0), TK::Eof]),
+            (
+                "1 2 3",
+                vec![TK::Number(1.0), TK::Number(2.0), TK::Number(3.0), TK::Eof],
+            ),
+            (
+                "1+2+3",
+                vec![
+                    TK::Number(1.0),
+                    TK::Plus,
+                    TK::Number(2.0),
+                    TK::Plus,
+                    TK::Number(3.0),
+                    TK::Eof,
+                ],
+            ),
+            ("1.5", vec![TK::Number(1.5), TK::Eof]),
+            // ("-1.5", vec![TK::Number(-1.5), TK::Eof]),
+            ("1.508", vec![TK::Number(1.508), TK::Eof]),
         ] {
             let output = Scanner::new(input).scan_tokens();
             assert_eq!(&output, expected);
