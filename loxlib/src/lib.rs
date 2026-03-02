@@ -171,8 +171,27 @@ impl<'a> Scanner<'a> {
                     Some(TokenKind::Greater)
                 }
             }
+            '/' => {
+                if self.matches('/') {
+                    self.advance_to_next_line();
+                    None
+                } else {
+                    Some(TokenKind::Slash)
+                }
+            }
             _ => None,
         }
+    }
+
+    fn advance_to_next_line(&mut self) {
+        self.seek('\n')
+    }
+
+    fn seek(&mut self, arg: char) {
+        match self.source.split_once(arg) {
+            Some((_skipped, remainder)) => self.source = remainder,
+            None => self.source = "",
+        };
     }
 }
 
@@ -181,14 +200,33 @@ enum ScannerError {}
 #[cfg(test)]
 mod tests {
     use super::*;
-    use TokenKind::*;
+    use TokenKind as TK;
 
     #[test]
     fn parse_a() {
         for (input, expected) in &[
-            ("!", vec![Bang, Eof]),
-            ("!=", vec![BangEqual, Eof]),
-            ("==", vec![EqualEqual, Eof]),
+            ("!", vec![TK::Bang, TK::Eof]),
+            ("!=", vec![TK::BangEqual, TK::Eof]),
+            ("==", vec![TK::EqualEqual, TK::Eof]),
+            ("/", vec![TK::Slash, TK::Eof]),
+        ] {
+            let output = Scanner::new(input).scan_tokens();
+            assert_eq!(&output, expected);
+
+            // assert!(false)
+        }
+    }
+    #[test]
+    fn comments() {
+        for (input, expected) in &[
+            ("// aaaaaaa", vec![TK::Eof]),
+            ("// // //\n", vec![TK::Eof]),
+            ("// // //", vec![TK::Eof]),
+            ("**// // ** //", vec![TK::Star, TK::Star, TK::Eof]),
+            (
+                "**// // ** //\n + // -",
+                vec![TK::Star, TK::Star, TK::Plus, TK::Eof],
+            ),
         ] {
             let output = Scanner::new(input).scan_tokens();
             assert_eq!(&output, expected);
