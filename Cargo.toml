@@ -1,0 +1,13 @@
+[package]
+name = "crafted-interpreter"
+version = "0.1.0"
+edition="2024"
+
+[workspace]
+
+[dependencies]
+loxlib = { path = "loxlib" }
+
+[[bin]]
+name="lox"
+path="src/main.rs"
