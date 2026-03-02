@@ -194,6 +194,9 @@ impl<'a> Scanner<'a> {
             }
             '"' => self.string_literal(),
             num if num.is_ascii_digit() => self.number_literal(num),
+            ident_start if ident_start.is_ascii_alphabetic() || ident_start == '_' => {
+                self.identifier(ident_start)
+            }
 
             _ => None,
         }
@@ -232,6 +235,42 @@ impl<'a> Scanner<'a> {
             }
         }
     }
+
+    fn identifier(&mut self, ident_start: char) -> Option<TokenKind> {
+        let mut identifier = String::new();
+        identifier.push(ident_start);
+        loop {
+            let peek = self.peek();
+            if peek.is_some_and(is_identifier_component) {
+                let c = self.advance().unwrap();
+                identifier.push(c);
+            } else {
+                return Some(identifier_or_keyword(&identifier));
+            }
+        }
+    }
+}
+
+fn identifier_or_keyword(identifier: &str) -> TokenKind {
+    match identifier {
+        "and" => TokenKind::And,
+        "class" => TokenKind::Class,
+        "else" => TokenKind::Else,
+        "false" => TokenKind::False,
+        "for" => TokenKind::For,
+        "fun" => TokenKind::Fun,
+        "if" => TokenKind::If,
+        "nil" => TokenKind::Nil,
+        "or" => TokenKind::Or,
+        "print" => TokenKind::Print,
+        "return" => TokenKind::Return,
+        "super" => TokenKind::Super,
+        "this" => TokenKind::This,
+        "true" => TokenKind::True,
+        "var" => TokenKind::Var,
+        "while" => TokenKind::While,
+        ident => TokenKind::Identifier(ident.to_string()),
+    }
 }
 
 fn is_number_component(c: char) -> bool {
@@ -239,6 +278,14 @@ fn is_number_component(c: char) -> bool {
         num if num.is_ascii_digit() => true,
         // '-' => true,
         '.' => true,
+        _ => false,
+    }
+}
+
+fn is_identifier_component(c: char) -> bool {
+    match c {
+        num if num.is_ascii_alphanumeric() => true,
+        '_' => true,
         _ => false,
     }
 }
@@ -328,6 +375,32 @@ mod tests {
             ("1.5", vec![TK::Number(1.5), TK::Eof]),
             // ("-1.5", vec![TK::Number(-1.5), TK::Eof]),
             ("1.508", vec![TK::Number(1.508), TK::Eof]),
+        ] {
+            let output = Scanner::new(input).scan_tokens();
+            assert_eq!(&output, expected);
+
+            // assert!(false)
+        }
+    }
+
+    #[test]
+    fn identifiers_and_keywords() {
+        for (input, expected) in &[
+            ("or", vec![TK::Or, TK::Eof]),
+            (
+                "orchid",
+                vec![TK::Identifier("orchid".to_string()), TK::Eof],
+            ),
+            (
+                "{foo}",
+                vec![
+                    TK::LeftBrace,
+                    TK::Identifier("foo".to_string()),
+                    TK::RightBrace,
+                    TK::Eof,
+                ],
+            ),
+            // ("orchid", vec![TK::Or, TK::Eof]),
         ] {
             let output = Scanner::new(input).scan_tokens();
             assert_eq!(&output, expected);
