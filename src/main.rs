@@ -5,7 +5,6 @@ use std::{
     path::Path,
 };
 
-use loxlib::{self, Scanner};
 fn main() {
     let first_arg = env::args().nth(1); //0 is likely the binary location
     match first_arg {
@@ -24,16 +23,14 @@ fn run_repl() {
             break;
         }
 
-        let mut s = Scanner::new(&input);
-        let tokens = s.scan_tokens();
+        let tokens = loxlib::scan_tokens(&input);
 
         println!("{tokens:?}");
-        // println!("wot")
     }
 }
 
 fn run_source(source: &str) {
-    let scanner = Scanner::new(&source);
+    // let scanner = Scanner::new(&source);
 }
 
 fn run_file_at_path<T: AsRef<Path>>(path: T) {
