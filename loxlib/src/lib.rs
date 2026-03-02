@@ -179,19 +179,29 @@ impl<'a> Scanner<'a> {
                     Some(TokenKind::Slash)
                 }
             }
+            '"' => self.string_literal(),
             _ => None,
         }
     }
 
     fn advance_to_next_line(&mut self) {
-        self.seek('\n')
+        self.seek('\n');
     }
 
-    fn seek(&mut self, arg: char) {
+    fn seek(&mut self, arg: char) -> Option<String> {
         match self.source.split_once(arg) {
-            Some((_skipped, remainder)) => self.source = remainder,
+            Some((skipped, remainder)) => {
+                self.source = remainder;
+                return Some(skipped.to_string());
+            }
             None => self.source = "",
         };
+        None
+    }
+
+    fn string_literal(&mut self) -> Option<TokenKind> {
+        let content = self.seek('"')?;
+        Some(TokenKind::String(content))
     }
 }
 
@@ -226,6 +236,29 @@ mod tests {
             (
                 "**// // ** //\n + // -",
                 vec![TK::Star, TK::Star, TK::Plus, TK::Eof],
+            ),
+        ] {
+            let output = Scanner::new(input).scan_tokens();
+            assert_eq!(&output, expected);
+
+            // assert!(false)
+        }
+    }
+
+    #[test]
+    fn string_literals() {
+        for (input, expected) in &[
+            (
+                "*\"foo\"",
+                vec![TK::Star, TK::String("foo".to_string()), TK::Eof],
+            ),
+            (
+                "*\"foo\"",
+                vec![TK::Star, TK::String("foo".to_string()), TK::Eof],
+            ),
+            (
+                "*\"foo\"",
+                vec![TK::Star, TK::String("foo".to_string()), TK::Eof],
             ),
         ] {
             let output = Scanner::new(input).scan_tokens();
