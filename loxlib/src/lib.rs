@@ -99,16 +99,28 @@ impl<'a> Scanner<'a> {
         self.source = self.source.get(1..self.source.len()).unwrap();
         out
     }
+
+    fn matches(&mut self, c: char) -> bool {
+        let out = self.source.chars().next();
+        if out != Some(c) {
+            return false;
+        }
+        self.source = self.source.get(1..self.source.len()).unwrap();
+        true
+    }
+
     fn peek(&self) -> Option<char> {
         self.source.chars().next()
     }
 
-    pub fn scan_tokens(&mut self) -> Vec<TokenKind> {
+    pub fn scan_tokens(mut self) -> Vec<TokenKind> {
         let mut out = vec![];
         // let mut source = self.source;
         while !self.source.is_empty() {
             println!("{}", self.source);
             let token = self.scan_token();
+
+            println!("{}", self.source);
             if let Some(t) = token {
                 out.push(t)
             }
@@ -131,6 +143,34 @@ impl<'a> Scanner<'a> {
             '+' => Some(TokenKind::Plus),
             ';' => Some(TokenKind::Semicolon),
             '*' => Some(TokenKind::Star),
+            '!' => {
+                if self.matches('=') {
+                    Some(TokenKind::BangEqual)
+                } else {
+                    Some(TokenKind::Bang)
+                }
+            }
+            '=' => {
+                if self.matches('=') {
+                    Some(TokenKind::EqualEqual)
+                } else {
+                    Some(TokenKind::Equal)
+                }
+            }
+            '<' => {
+                if self.matches('=') {
+                    Some(TokenKind::LessEqual)
+                } else {
+                    Some(TokenKind::Less)
+                }
+            }
+            '>' => {
+                if self.matches('=') {
+                    Some(TokenKind::GreaterEqual)
+                } else {
+                    Some(TokenKind::Greater)
+                }
+            }
             _ => None,
         }
     }
