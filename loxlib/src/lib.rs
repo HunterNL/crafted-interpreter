@@ -177,3 +177,23 @@ impl<'a> Scanner<'a> {
 }
 
 enum ScannerError {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use TokenKind::*;
+
+    #[test]
+    fn parse_a() {
+        for (input, expected) in &[
+            ("!", vec![Bang, Eof]),
+            ("!=", vec![BangEqual, Eof]),
+            ("==", vec![EqualEqual, Eof]),
+        ] {
+            let output = Scanner::new(input).scan_tokens();
+            assert_eq!(&output, expected);
+
+            // assert!(false)
+        }
+    }
+}
