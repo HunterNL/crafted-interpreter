@@ -1,51 +1,64 @@
 use core::fmt;
 use std::fmt::{Formatter, Write};
 
-use crate::ast::{Binary, Expression, Grouping, Literal, Unary};
-pub fn parenthesize_expression(f: &mut Formatter, e: &Expression) -> Result<(), fmt::Error> {
-    match e {
-        Expression::Literal(literal) => parenthesize_literal(f, literal),
-        Expression::Unary(unary) => parenthesize_unary(f, unary),
-        Expression::Binary(binary) => parenthesize_binary(f, binary),
-        Expression::Grouping(grouping) => parenthesize_grouping(f, grouping),
-    }
-}
-
-pub fn parenthesize_literal(f: &mut Formatter, e: &Literal) -> Result<(), fmt::Error> {
-    match e {
-        Literal::Number(n) => write!(f, "{n}"),
-        Literal::String(s) => write!(f, "({s})"),
-        Literal::True => f.write_str("true"),
-        Literal::False => f.write_str("false"),
-        Literal::Nil => f.write_str("nil"),
-    }
-}
-pub fn parenthesize_unary(f: &mut Formatter, e: &Unary) -> Result<(), fmt::Error> {
-    write!(f, "({} ", e.operator)?;
-
-    parenthesize_expression(f, &e.expression)?;
-    write!(f, ")")
-}
-pub fn parenthesize_binary(f: &mut Formatter, e: &Binary) -> Result<(), fmt::Error> {
-    write!(f, "({} ", e.operator)?;
-    parenthesize_expression(f, &e.a)?;
-    f.write_char(' ')?;
-    parenthesize_expression(f, &e.b)?;
-    f.write_char(')')
-}
-pub fn parenthesize_grouping(f: &mut Formatter, e: &Grouping) -> Result<(), fmt::Error> {
-    f.write_str("(group ")?;
-    parenthesize_expression(f, &e.inner)?;
-    f.write_str(")")
-}
+use crate::ast::{Binary, Expression, Grouping, Literal, Unary, Visitor};
 
 struct ParenWrapper<'a> {
     inner: &'a Expression,
 }
 
-impl<'a> fmt::Display for ParenWrapper<'a> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> Result<(), fmt::Error> {
-        parenthesize_expression(f, self.inner)
+struct ParenthesizeVisitor<'fmt, 'buf> {
+    formatter: &'fmt mut Formatter<'buf>,
+}
+
+impl Visitor for ParenthesizeVisitor<'_, '_> {
+    fn visit_expression(&mut self, e: &Expression) -> Result<(), std::fmt::Error> {
+        match e {
+            Expression::Literal(literal) => self.visit_literal(literal),
+            Expression::Unary(unary) => self.visit_unary(unary),
+            Expression::Binary(binary) => self.visit_binary(binary),
+            Expression::Grouping(grouping) => self.visit_grouping(grouping),
+        }
+    }
+
+    fn visit_literal(&mut self, literal: &Literal) -> Result<(), std::fmt::Error> {
+        match literal {
+            Literal::Number(n) => write!(&mut self.formatter, "{n}"),
+            Literal::String(s) => write!(&mut self.formatter, "({s})"),
+            Literal::True => self.formatter.write_str("true"),
+            Literal::False => self.formatter.write_str("false"),
+            Literal::Nil => self.formatter.write_str("nil"),
+        }
+    }
+
+    fn visit_unary(&mut self, unary: &Unary) -> Result<(), std::fmt::Error> {
+        write!(self.formatter, "({} ", unary.operator)?;
+
+        self.visit_expression(&unary.expression)?;
+        write!(self.formatter, ")")
+    }
+
+    fn visit_binary(&mut self, binary: &Binary) -> Result<(), std::fmt::Error> {
+        write!(self.formatter, "({} ", binary.operator)?;
+        self.visit_expression(&binary.a)?;
+        self.formatter.write_char(' ')?;
+        self.visit_expression(&binary.b)?;
+        self.formatter.write_char(')')
+    }
+
+    fn visit_grouping(&mut self, grouping: &Grouping) -> Result<(), std::fmt::Error> {
+        self.formatter.write_str("(group ")?;
+        self.visit_expression(&grouping.inner)?;
+        self.formatter.write_str(")")
+    }
+
+    type Output = Result<(), std::fmt::Error>;
+}
+
+impl<'wrapper> fmt::Display for ParenWrapper<'wrapper> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result<(), std::fmt::Error> {
+        let mut visitor = ParenthesizeVisitor { formatter: f };
+        visitor.visit_expression(self.inner)
     }
 }
 
@@ -57,17 +70,6 @@ mod tests {
 
     #[test]
     fn test_parenthesis() {
-        // let tree = Binary {
-        //     a: Expression::Unary(Unary {
-        //         operator: UnaryOperator::Minus,
-        //         expression: Expression::Literal(Literal::Number(123.0)),
-        //     }),
-        //     b: Expression::Grouping(Grouping::Expression(Expression::Literal(Literal::Number(
-        //         45.67,
-        //     )))),
-        //     operator: Operator::Star,
-        // };
-
         let tree = Binary {
             a: Expression::unary(Unary {
                 operator: UnaryOperator::Minus,
@@ -87,7 +89,5 @@ mod tests {
         let output = wrapper.to_string();
 
         assert_eq!(output, "(* (- 123) (group 45.67))")
-
-        // assert_eq!(f.fill())
     }
 }

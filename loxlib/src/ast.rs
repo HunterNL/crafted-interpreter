@@ -76,3 +76,49 @@ pub enum Operator {
     Star,
     Slash,
 }
+
+pub trait Visitor {
+    type Output;
+    fn visit_expression(&mut self, expr: &Expression) -> Self::Output;
+    fn visit_literal(&mut self, literal: &Literal) -> Self::Output;
+    fn visit_unary(&mut self, unary: &Unary) -> Self::Output;
+    fn visit_binary(&mut self, binary: &Binary) -> Self::Output;
+    fn visit_grouping(&mut self, grouping: &Grouping) -> Self::Output;
+}
+// pub trait VisitorMut: Visitor {
+//     fn visit_expression_mut(&mut self, expr: &mut Expression);
+//     fn visit_literal_mut(&mut self, literal: &mut Literal);
+//     fn visit_unary_mut(&mut self, unary: &mut Unary);
+//     fn visit_binary_mut(&mut self, binary: &mut Binary);
+//     fn visit_grouping_mut(&mut self, grouping: &mut Grouping);
+// }
+
+impl Expression {
+    pub fn accept<V: Visitor>(&self, visitor: &mut V) -> V::Output {
+        visitor.visit_expression(self)
+    }
+}
+
+impl Literal {
+    pub fn accept<V: Visitor>(&self, visitor: &mut V) -> V::Output {
+        visitor.visit_literal(self)
+    }
+}
+
+impl Unary {
+    pub fn accept<V: Visitor>(&self, visitor: &mut V) -> V::Output {
+        visitor.visit_unary(self)
+    }
+}
+
+impl Binary {
+    pub fn accept<V: Visitor>(&self, visitor: &mut V) -> V::Output {
+        visitor.visit_binary(self)
+    }
+}
+
+impl Grouping {
+    pub fn accept<V: Visitor>(&self, visitor: &mut V) -> V::Output {
+        visitor.visit_grouping(self)
+    }
+}
