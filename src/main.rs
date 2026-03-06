@@ -26,6 +26,10 @@ fn run_repl() {
         let tokens = loxlib::scan_tokens(&input);
 
         println!("{tokens:?}");
+
+        let ast = loxlib::parse_tokens(&tokens);
+
+        println!("{ast:?}");
     }
 }
 

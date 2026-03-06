@@ -1,3 +1,5 @@
+use crate::scanner::TokenKind;
+
 mod display;
 mod parenthesize;
 
@@ -19,7 +21,7 @@ pub enum Node {
     Expression(Expression),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Expression {
     Literal(Literal),
     Unary(Box<Unary>),
@@ -43,7 +45,7 @@ impl Expression {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Literal {
     Number(f64),
     String(String),
@@ -52,32 +54,42 @@ pub enum Literal {
     Nil,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Grouping {
     inner: Expression,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Unary {
     operator: UnaryOperator,
     expression: Expression,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum UnaryOperator {
     Minus,
     Bang,
 }
 
-#[derive(Debug, Clone)]
+impl UnaryOperator {
+    pub fn from_token(t: TokenKind) -> Result<UnaryOperator, ()> {
+        match t {
+            TokenKind::Minus => Ok(UnaryOperator::Minus),
+            TokenKind::Bang => Ok(UnaryOperator::Bang),
+            _ => Err(()),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Binary {
     a: Expression,
     b: Expression,
-    operator: Operator,
+    operator: BinaryOperator,
 }
 
-#[derive(Debug, Clone)]
-pub enum Operator {
+#[derive(Debug, Clone, PartialEq)]
+pub enum BinaryOperator {
     EqualEqual,
     NotEqual,
     LessThan,
@@ -88,6 +100,24 @@ pub enum Operator {
     Minus,
     Star,
     Slash,
+}
+
+impl BinaryOperator {
+    pub fn from_token(t: TokenKind) -> Result<BinaryOperator, ()> {
+        match t {
+            TokenKind::Minus => Ok(BinaryOperator::Minus),
+            TokenKind::Plus => Ok(BinaryOperator::Plus),
+            TokenKind::Slash => Ok(BinaryOperator::Slash),
+            TokenKind::Star => Ok(BinaryOperator::Star),
+            TokenKind::BangEqual => Ok(BinaryOperator::NotEqual),
+            TokenKind::EqualEqual => Ok(BinaryOperator::EqualEqual),
+            TokenKind::Greater => Ok(BinaryOperator::GreatherThan),
+            TokenKind::GreaterEqual => Ok(BinaryOperator::GreatherThanEqual),
+            TokenKind::Less => Ok(BinaryOperator::LessThan),
+            TokenKind::LessEqual => Ok(BinaryOperator::LessThanEqual),
+            _ => Err(()),
+        }
+    }
 }
 
 pub trait Visitor {
@@ -119,18 +149,33 @@ impl Literal {
 }
 
 impl Unary {
+    pub fn new(operator: UnaryOperator, expression: Expression) -> Self {
+        Self {
+            operator,
+            expression,
+        }
+    }
+
     pub fn accept<V: Visitor>(&self, visitor: &mut V) -> V::Output {
         visitor.visit_unary(self)
     }
 }
 
 impl Binary {
+    pub fn new(a: Expression, b: Expression, operator: BinaryOperator) -> Self {
+        Self { a, b, operator }
+    }
+
     pub fn accept<V: Visitor>(&self, visitor: &mut V) -> V::Output {
         visitor.visit_binary(self)
     }
 }
 
 impl Grouping {
+    pub fn new(inner: Expression) -> Self {
+        Self { inner }
+    }
+
     pub fn accept<V: Visitor>(&self, visitor: &mut V) -> V::Output {
         visitor.visit_grouping(self)
     }

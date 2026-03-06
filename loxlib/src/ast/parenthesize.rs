@@ -64,7 +64,7 @@ impl<'wrapper> fmt::Display for ParenWrapper<'wrapper> {
 
 #[cfg(test)]
 mod tests {
-    use crate::ast::{Binary, Expression, Grouping, Literal, Operator, Unary, UnaryOperator};
+    use crate::ast::{Binary, BinaryOperator, Expression, Grouping, Literal, Unary, UnaryOperator};
 
     use super::*;
 
@@ -78,7 +78,7 @@ mod tests {
             b: Expression::grouping(Grouping {
                 inner: (Expression::Literal(Literal::Number(45.67))),
             }),
-            operator: Operator::Star,
+            operator: BinaryOperator::Star,
         };
 
         let display_tree = Expression::binary(tree);

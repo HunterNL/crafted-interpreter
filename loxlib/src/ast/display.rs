@@ -1,20 +1,20 @@
 use core::fmt;
 
-use crate::ast::{Literal, Operator, UnaryOperator};
+use crate::ast::{BinaryOperator, Literal, UnaryOperator};
 
-impl fmt::Display for Operator {
+impl fmt::Display for BinaryOperator {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let str = match self {
-            Operator::EqualEqual => "==",
-            Operator::NotEqual => "!=",
-            Operator::LessThan => "<",
-            Operator::LessThanEqual => "<=",
-            Operator::GreatherThan => ">",
-            Operator::GreatherThanEqual => ">=",
-            Operator::Plus => "+",
-            Operator::Minus => "-",
-            Operator::Star => "*",
-            Operator::Slash => "/",
+            BinaryOperator::EqualEqual => "==",
+            BinaryOperator::NotEqual => "!=",
+            BinaryOperator::LessThan => "<",
+            BinaryOperator::LessThanEqual => "<=",
+            BinaryOperator::GreatherThan => ">",
+            BinaryOperator::GreatherThanEqual => ">=",
+            BinaryOperator::Plus => "+",
+            BinaryOperator::Minus => "-",
+            BinaryOperator::Star => "*",
+            BinaryOperator::Slash => "/",
         };
 
         f.write_str(str)
