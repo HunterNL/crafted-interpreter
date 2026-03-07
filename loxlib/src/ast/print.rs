@@ -22,28 +22,18 @@ impl Visitor for PrintVisitor<'_, '_> {
     }
 
     fn visit_literal(&mut self, literal: &Literal) -> Result<(), std::fmt::Error> {
-        match literal {
-            Literal::Number(n) => write!(&mut self.formatter, "{n}"),
-            Literal::String(s) => write!(&mut self.formatter, "({s})"),
-            Literal::True => self.formatter.write_str("true"),
-            Literal::False => self.formatter.write_str("false"),
-            Literal::Nil => self.formatter.write_str("nil"),
-        }
+        write!(self.formatter, "{}", literal)
     }
 
     fn visit_unary(&mut self, unary: &Unary) -> Result<(), std::fmt::Error> {
-        write!(self.formatter, "{} ", unary.operator)?;
-
+        write!(self.formatter, "{}", unary.operator)?;
         self.visit_expression(&unary.expression)
-        // write!(self.formatter, ")")
     }
 
     fn visit_binary(&mut self, binary: &Binary) -> Result<(), std::fmt::Error> {
         self.visit_expression(&binary.a)?;
         write!(self.formatter, "{}", binary.operator)?;
-        // self.formatter.write_char(' ')?;
         self.visit_expression(&binary.b)
-        // self.formatter.write_char(')')
     }
 
     fn visit_grouping(&mut self, grouping: &Grouping) -> Result<(), std::fmt::Error> {
