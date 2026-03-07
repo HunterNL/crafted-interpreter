@@ -1,5 +1,5 @@
 use core::fmt;
-use std::fmt::{Formatter, Write};
+use std::fmt::Formatter;
 
 use crate::ast::{Binary, Expression, Grouping, Literal, Unary, Visitor};
 
