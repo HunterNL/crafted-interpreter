@@ -5,6 +5,8 @@ mod parser;
 mod scanner;
 use scanner::Scanner;
 
+pub use ast::expression_to_string;
+
 pub fn scan_tokens(str: &str) -> Vec<TokenKind> {
     Scanner::new(str).scan_tokens()
 }

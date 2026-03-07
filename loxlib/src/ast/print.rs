@@ -1,0 +1,67 @@
+use core::fmt;
+use std::fmt::{Formatter, Write};
+
+use crate::ast::{Binary, Expression, Grouping, Literal, Unary, Visitor};
+
+struct PrintWrapper<'a> {
+    inner: &'a Expression,
+}
+
+struct PrintVisitor<'fmt, 'buf> {
+    formatter: &'fmt mut Formatter<'buf>,
+}
+
+impl Visitor for PrintVisitor<'_, '_> {
+    fn visit_expression(&mut self, e: &Expression) -> Result<(), std::fmt::Error> {
+        match e {
+            Expression::Literal(literal) => self.visit_literal(literal),
+            Expression::Unary(unary) => self.visit_unary(unary),
+            Expression::Binary(binary) => self.visit_binary(binary),
+            Expression::Grouping(grouping) => self.visit_grouping(grouping),
+        }
+    }
+
+    fn visit_literal(&mut self, literal: &Literal) -> Result<(), std::fmt::Error> {
+        match literal {
+            Literal::Number(n) => write!(&mut self.formatter, "{n}"),
+            Literal::String(s) => write!(&mut self.formatter, "({s})"),
+            Literal::True => self.formatter.write_str("true"),
+            Literal::False => self.formatter.write_str("false"),
+            Literal::Nil => self.formatter.write_str("nil"),
+        }
+    }
+
+    fn visit_unary(&mut self, unary: &Unary) -> Result<(), std::fmt::Error> {
+        write!(self.formatter, "{} ", unary.operator)?;
+
+        self.visit_expression(&unary.expression)
+        // write!(self.formatter, ")")
+    }
+
+    fn visit_binary(&mut self, binary: &Binary) -> Result<(), std::fmt::Error> {
+        self.visit_expression(&binary.a)?;
+        write!(self.formatter, "{}", binary.operator)?;
+        // self.formatter.write_char(' ')?;
+        self.visit_expression(&binary.b)
+        // self.formatter.write_char(')')
+    }
+
+    fn visit_grouping(&mut self, grouping: &Grouping) -> Result<(), std::fmt::Error> {
+        self.formatter.write_str("(")?;
+        self.visit_expression(&grouping.inner)?;
+        self.formatter.write_str(")")
+    }
+
+    type Output = Result<(), std::fmt::Error>;
+}
+
+impl<'wrapper> fmt::Display for PrintWrapper<'wrapper> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result<(), std::fmt::Error> {
+        let mut visitor = PrintVisitor { formatter: f };
+        visitor.visit_expression(self.inner)
+    }
+}
+
+pub fn expression_to_string(e: &Expression) -> String {
+    PrintWrapper { inner: e }.to_string()
+}

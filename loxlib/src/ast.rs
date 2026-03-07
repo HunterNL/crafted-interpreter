@@ -2,6 +2,9 @@ use crate::scanner::TokenKind;
 
 mod display;
 mod parenthesize;
+mod print;
+
+pub use print::expression_to_string;
 
 /// Grammer:
 ///

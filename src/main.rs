@@ -5,6 +5,8 @@ use std::{
     path::Path,
 };
 
+use loxlib::expression_to_string;
+
 fn main() {
     let first_arg = env::args().nth(1); //0 is likely the binary location
     match first_arg {
@@ -30,6 +32,10 @@ fn run_repl() {
         let ast = loxlib::parse_tokens(&tokens);
 
         println!("{ast:?}");
+
+        if let Some(a) = ast.as_ref() {
+            println!("{}", expression_to_string(a))
+        }
     }
 }
 
