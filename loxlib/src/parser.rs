@@ -15,6 +15,18 @@ use crate::{
 #[derive(Debug)]
 pub struct Parser<'a> {
     tokens: &'a [Token],
+    errors: Vec<ParserError>,
+}
+
+#[derive(thiserror::Error, Debug, Clone)]
+pub enum ParserError {
+    // #[error("unexpected tokecn, was expecting a {expected} but got {got}")]
+    #[error(transparent)]
+    ExpectFail(#[from] ExpectFail),
+    #[error(transparent)]
+    UnexpectedToken(#[from] UnexpectedToken),
+    #[error(transparent)]
+    UnexpecteEndOfFile(#[from] UnexpectedEndOfFile),
 }
 
 // macro_rules! binary_impl {
@@ -69,47 +81,54 @@ impl<'a> Parser<'a> {
     const TOKENS_UNARY: [TokenKind; 2] = [TokenKind::Bang, TokenKind::Minus];
 
     pub fn new(tokens: &'a [Token]) -> Self {
-        Self { tokens }
+        Self {
+            tokens,
+            errors: vec![],
+        }
     }
 
-    pub fn parse(mut self) -> Option<Expression> {
-        self.expression()
+    pub fn parse(mut self) -> (Option<Expression>, Vec<ParserError>) {
+        let expression = self.expression();
+        expression.as_ref().inspect_err(|e| {
+            self.errors.push(e.clone().clone());
+        });
+        (expression.ok(), self.errors)
     }
 
-    fn expression(&mut self) -> Option<Expression> {
+    fn expression(&mut self) -> Result<Expression, ParserError> {
         self.equality()
     }
 
-    fn equality(&mut self) -> Option<Expression> {
+    fn equality(&mut self) -> Result<Expression, ParserError> {
         let mut left = self.comparison()?;
         while let Some(operator) = self.matches_any(Self::TOKENS_EQUALITY) {
             let operator = BinaryOperator::from_token(operator.kind()).unwrap();
             let right = self.comparison()?;
             left = Expression::binary(Binary::new(left, right, operator));
         }
-        Some(left)
+        Ok(left)
     }
 
-    fn comparison(&mut self) -> Option<Expression> {
+    fn comparison(&mut self) -> Result<Expression, ParserError> {
         let mut left = self.term()?;
         while let Some(operator) = self.matches_any(Self::TOKENS_COMPARISON) {
             let operator = BinaryOperator::from_token(operator.kind()).unwrap();
             let right = self.term()?;
             left = Expression::binary(Binary::new(left, right, operator))
         }
-        Some(left)
+        Ok(left)
     }
 
-    fn term(&mut self) -> Option<Expression> {
+    fn term(&mut self) -> Result<Expression, ParserError> {
         let mut left = self.factor()?;
         while let Some(operator) = self.matches_any(Self::TOKENS_TERM) {
             let operator = BinaryOperator::from_token(operator.kind()).unwrap();
             let right = self.factor()?;
             left = Expression::binary(Binary::new(left, right, operator))
         }
-        Some(left)
+        Ok(left)
     }
-    fn factor(&mut self) -> Option<Expression> {
+    fn factor(&mut self) -> Result<Expression, ParserError> {
         let mut left = self.unary()?;
 
         while let Some(operator) = self.matches_any(Self::TOKENS_FACTOR) {
@@ -117,15 +136,15 @@ impl<'a> Parser<'a> {
             let right = self.unary()?;
             left = Expression::binary(Binary::new(left, right, operator));
         }
-        Some(left)
+        Ok(left)
     }
 
-    fn unary(&mut self) -> Option<Expression> {
+    fn unary(&mut self) -> Result<Expression, ParserError> {
         let operator = self.matches_any(Self::TOKENS_UNARY);
 
         if let Some(operator) = operator {
             let right = self.unary()?;
-            Some(Expression::unary(Unary::new(
+            Ok(Expression::unary(Unary::new(
                 UnaryOperator::from_token(operator.kind().clone()).unwrap(),
                 right,
             )))
@@ -133,25 +152,29 @@ impl<'a> Parser<'a> {
             self.primary()
         }
     }
-    fn primary(&mut self) -> Option<Expression> {
-        let t = self.advance()?;
+    fn primary(&mut self) -> Result<Expression, ParserError> {
+        let t = self.advance().ok_or(UnexpectedEndOfFile {})?;
 
-        match t.kind() {
+        let expresion = match t.kind() {
             TokenKind::LeftParen => {
                 let expr = Expression::grouping(Grouping::new(self.expression()?));
-                self.expect(&TokenKind::RightParen);
+                self.expect(&TokenKind::RightParen)?;
                 Some(expr)
             }
             TokenKind::Nil => Some(Expression::Literal(crate::ast::Literal::Nil)),
             TokenKind::String(s) => {
                 Some(Expression::Literal(crate::ast::Literal::String(s.clone())))
             }
-            TokenKind::Number(n) => {
-                Some(Expression::Literal(crate::ast::Literal::Number(*n)))
-            }
+            TokenKind::Number(n) => Some(Expression::Literal(crate::ast::Literal::Number(*n))),
             TokenKind::False => Some(Expression::Literal(crate::ast::Literal::False)),
             TokenKind::True => Some(Expression::Literal(crate::ast::Literal::True)),
-            _ => Some(todo!("primary fallthrough")),
+            _ => None,
+        };
+
+        if expresion.is_none() {
+            Err(UnexpectedToken { got: t }.into())
+        } else {
+            Ok(expresion.unwrap())
         }
     }
 
@@ -183,8 +206,32 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn expect(&mut self, expected_token: &TokenKind) {
+    fn expect(&mut self, expected_token: &TokenKind) -> Result<(), ExpectFail> {
         let t = self.advance().expect("not be at end");
-        assert!(!(t.kind() != expected_token), "expected {expected_token:?} got {t:?}")
+        if t.kind() == expected_token {
+            Ok(())
+        } else {
+            Err(ExpectFail {
+                expected: expected_token.clone(),
+                got: t,
+            })
+        }
     }
 }
+
+#[derive(Debug, thiserror::Error, Clone)]
+#[error("Unexpected token: got {0} but expected {expected}",got.kind())]
+pub struct ExpectFail {
+    expected: TokenKind,
+    got: Token,
+}
+
+#[derive(Debug, thiserror::Error, Clone)]
+#[error("Unexpected token: {0}",got.kind())]
+pub struct UnexpectedToken {
+    got: Token,
+}
+
+#[derive(Debug, thiserror::Error, Clone)]
+#[error("Unexpected end of file")]
+pub struct UnexpectedEndOfFile;

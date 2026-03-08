@@ -1,6 +1,6 @@
 use crate::{
     ast::Expression,
-    parser::Parser,
+    parser::{Parser, ParserError},
     scanner::Token,
 };
 
@@ -15,7 +15,7 @@ pub fn scan_tokens(str: &str) -> Vec<Token> {
     Scanner::new(str).scan_tokens()
 }
 
-pub fn parse_tokens(tokens: &[Token]) -> Option<Expression> {
+pub fn parse_tokens(tokens: &[Token]) -> (Option<Expression>, Vec<ParserError>) {
     Parser::new(tokens).parse()
 }
 
@@ -26,7 +26,7 @@ mod tests {
     use super::*;
 
     fn scanparse(s: &str) -> Option<Expression> {
-        parse_tokens(&scan_tokens(s))
+        parse_tokens(&scan_tokens(s)).0
     }
 
     #[test]

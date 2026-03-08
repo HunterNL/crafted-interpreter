@@ -33,8 +33,11 @@ fn run_repl() {
 
         println!("{ast:?}");
 
-        if let Some(a) = ast.as_ref() {
-            println!("{}", expression_to_string(a))
+        if let (Some(a), errors) = ast {
+            errors.iter().for_each(|e| {
+                println!("{e}");
+            });
+            println!("{}", expression_to_string(&a))
         }
     }
 }
