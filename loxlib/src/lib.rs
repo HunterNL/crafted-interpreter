@@ -1,4 +1,8 @@
-use crate::{ast::Expression, parser::Parser, scanner::TokenKind};
+use crate::{
+    ast::Expression,
+    parser::Parser,
+    scanner::{Token, TokenKind},
+};
 
 mod ast;
 mod parser;
@@ -7,11 +11,11 @@ use scanner::Scanner;
 
 pub use ast::expression_to_string;
 
-pub fn scan_tokens(str: &str) -> Vec<TokenKind> {
+pub fn scan_tokens(str: &str) -> Vec<Token> {
     Scanner::new(str).scan_tokens()
 }
 
-pub fn parse_tokens(tokens: &[TokenKind]) -> Option<Expression> {
+pub fn parse_tokens(tokens: &[Token]) -> Option<Expression> {
     Parser::new(tokens).parse()
 }
 

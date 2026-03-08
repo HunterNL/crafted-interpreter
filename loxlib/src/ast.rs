@@ -106,7 +106,7 @@ pub enum BinaryOperator {
 }
 
 impl BinaryOperator {
-    pub fn from_token(t: TokenKind) -> Result<BinaryOperator, ()> {
+    pub fn from_token(t: &TokenKind) -> Result<BinaryOperator, ()> {
         match t {
             TokenKind::Minus => Ok(BinaryOperator::Minus),
             TokenKind::Plus => Ok(BinaryOperator::Plus),

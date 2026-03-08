@@ -2,12 +2,52 @@ pub struct Scanner<'a> {
     source: &'a str,
     out: Vec<TokenKind>,
     errors: Vec<String>,
+    row: u32,
+    column: u32,
 }
 
 pub struct TokenIterator<'a> {
     source: &'a str,
     errors: Vec<String>,
 }
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Location {
+    row: u32,
+    column: u32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Origin {
+    File,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Token {
+    kind: TokenKind,
+    location: Location,
+    origin: Origin,
+}
+
+impl Token {
+    pub fn new(kind: TokenKind, location: Location) -> Self {
+        Self {
+            kind,
+            location,
+            origin: Origin::File,
+        }
+    }
+    pub fn kind(&self) -> &TokenKind {
+        &self.kind
+    }
+    pub fn location(&self) -> &Location {
+        &self.location
+    }
+    pub fn origin(&self) -> &Origin {
+        &self.origin
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum TokenKind {
     // Single-character tokens.
@@ -70,6 +110,9 @@ pub enum TokenKind {
 impl<'a> Scanner<'a> {
     pub fn new(source: &'a str) -> Self {
         Self {
+            row: 0,
+            column: 0,
+
             source,
             out: vec![],
             errors: vec![],
@@ -82,26 +125,38 @@ impl<'a> Scanner<'a> {
     //         errors: vec![],
     //     };
     // }
+    //
+    fn location(&self) -> Location {
+        Location {
+            row: self.row,
+            column: self.column,
+        }
+    }
+
     fn advance(&mut self) -> Option<char> {
         let out = self.source.chars().next();
-        self.source = self.source.get(1..self.source.len()).unwrap();
-        out
+        out.inspect(|&char| {
+            self.column += 1;
+            if char == '\n' {
+                self.column = 0;
+                self.row += 1;
+            }
+            self.source = &self.source[1..self.source.len()];
+        })
     }
     fn consume(&mut self, c: char) -> Option<char> {
-        let out = self.source.chars().next();
+        let out = self.advance();
         if out != Some(c) {
             return None;
         }
-        self.source = self.source.get(1..self.source.len()).unwrap();
         out
     }
 
     fn matches(&mut self, c: char) -> bool {
-        let out = self.source.chars().next();
+        let out = self.advance();
         if out != Some(c) {
             return false;
         }
-        self.source = self.source.get(1..self.source.len()).unwrap();
         true
     }
 
@@ -109,36 +164,35 @@ impl<'a> Scanner<'a> {
     where
         P: FnOnce(char) -> bool,
     {
-        let out = self.source.chars().next();
-        if out.is_some_and(func) {
-            self.source = self.source.get(1..self.source.len()).unwrap();
-            true
-        } else {
-            false
-        }
+        self.advance().is_some_and(func)
     }
 
     fn peek(&self) -> Option<char> {
         self.source.chars().next()
     }
 
-    pub fn scan_tokens(mut self) -> Vec<TokenKind> {
+    pub fn scan_tokens(mut self) -> Vec<Token> {
         let mut out = vec![];
-        // let mut source = self.source;
         while !self.source.is_empty() {
             let token = self.scan_token();
             if let Some(t) = token {
                 out.push(t)
             }
         }
+        let eof_token = Token {
+            kind: TokenKind::Eof,
+            location: self.location(),
+            origin: Origin::File,
+        };
 
-        out.push(TokenKind::Eof);
+        out.push(eof_token);
 
         out
     }
 
-    fn scan_token(&mut self) -> Option<TokenKind> {
-        match self.advance()? {
+    fn scan_token(&mut self) -> Option<Token> {
+        let location = self.location();
+        let kind = match self.advance()? {
             '(' => Some(TokenKind::LeftParen),
             ')' => Some(TokenKind::RightParen),
             '{' => Some(TokenKind::LeftBrace),
@@ -192,7 +246,13 @@ impl<'a> Scanner<'a> {
             }
 
             _ => None,
-        }
+        };
+
+        Some(Token {
+            kind: kind?,
+            location,
+            origin: Origin::File,
+        })
     }
 
     fn advance_to_next_line(&mut self) {
@@ -298,7 +358,11 @@ mod tests {
             ("==", vec![TK::EqualEqual, TK::Eof]),
             ("/", vec![TK::Slash, TK::Eof]),
         ] {
-            let output = Scanner::new(input).scan_tokens();
+            let output: Vec<_> = Scanner::new(input)
+                .scan_tokens()
+                .iter()
+                .map(|t| t.kind().clone())
+                .collect();
             assert_eq!(&output, expected);
 
             // assert!(false)
@@ -316,7 +380,11 @@ mod tests {
                 vec![TK::Star, TK::Star, TK::Plus, TK::Eof],
             ),
         ] {
-            let output = Scanner::new(input).scan_tokens();
+            let output: Vec<_> = Scanner::new(input)
+                .scan_tokens()
+                .iter()
+                .map(|t| t.kind().clone())
+                .collect();
             assert_eq!(&output, expected);
 
             // assert!(false)
@@ -339,7 +407,11 @@ mod tests {
                 vec![TK::Star, TK::String("foo".to_string()), TK::Eof],
             ),
         ] {
-            let output = Scanner::new(input).scan_tokens();
+            let output: Vec<_> = Scanner::new(input)
+                .scan_tokens()
+                .iter()
+                .map(|t| t.kind().clone())
+                .collect();
             assert_eq!(&output, expected);
 
             // assert!(false)
@@ -369,7 +441,11 @@ mod tests {
             // ("-1.5", vec![TK::Number(-1.5), TK::Eof]),
             ("1.508", vec![TK::Number(1.508), TK::Eof]),
         ] {
-            let output = Scanner::new(input).scan_tokens();
+            let output: Vec<_> = Scanner::new(input)
+                .scan_tokens()
+                .iter()
+                .map(|t| t.kind().clone())
+                .collect();
             assert_eq!(&output, expected);
 
             // assert!(false)
@@ -395,8 +471,39 @@ mod tests {
             ),
             // ("orchid", vec![TK::Or, TK::Eof]),
         ] {
-            let output = Scanner::new(input).scan_tokens();
+            let output: Vec<_> = Scanner::new(input)
+                .scan_tokens()
+                .iter()
+                .map(|t| t.kind().clone())
+                .collect();
             assert_eq!(&output, expected);
+
+            // assert!(false)
+        }
+    }
+
+    fn l(row: u32, column: u32) -> Location {
+        Location { row, column }
+    }
+
+    #[rustfmt::skip]
+    #[test]
+    fn locations() {
+        for (input, expected) in &[
+            ("or",          [l(0, 0), l(0, 2)].as_slice()),
+            ("!\nor",       [l(0, 0), l(1, 0), l(1, 2)].as_slice()),
+            ("!\n\n\nor",   [l(0, 0), l(3, 0), l(3, 2)].as_slice()),
+            ("1 and 2",     [l(0, 0), l(0, 2), l(0, 6), l(0, 7)].as_slice()),
+            ("1\n+\n1",     [l(0, 0), l(1, 0), l(2, 0), l(2, 1)].as_slice()),
+            ("1 and\n2",    [l(0, 0), l(0, 2), l(1, 0), l(1, 1)].as_slice()),
+            ("1 and\\ \n2", [l(0, 0), l(0, 2), l(1, 0), l(1, 1)].as_slice()),
+        ] {
+            let output: Vec<_> = Scanner::new(input)
+                .scan_tokens()
+                .iter()
+                .map(|t| t.location().clone())
+                .collect();
+            assert_eq!(&&output, expected);
 
             // assert!(false)
         }

@@ -9,12 +9,12 @@
 //           | "(" expression ")" ;
 use crate::{
     ast::{Binary, BinaryOperator, Expression, Grouping, Unary, UnaryOperator},
-    scanner::TokenKind,
+    scanner::{Token, TokenKind},
 };
 
 #[derive(Debug)]
 pub struct Parser<'a> {
-    tokens: &'a [TokenKind],
+    tokens: &'a [Token],
 }
 
 // macro_rules! binary_impl {
@@ -55,6 +55,9 @@ macro_rules! token {
     ("<=") => {
         TokenKind::LessEqual
     };
+    (*) => {
+        TokenKind::Star
+    };
 }
 
 impl<'a> Parser<'a> {
@@ -65,7 +68,7 @@ impl<'a> Parser<'a> {
     const TOKENS_FACTOR: [TokenKind; 2] = [TokenKind::Star, TokenKind::Slash];
     const TOKENS_UNARY: [TokenKind; 2] = [TokenKind::Bang, TokenKind::Minus];
 
-    pub fn new(tokens: &'a [TokenKind]) -> Parser<'a> {
+    pub fn new(tokens: &'a [Token]) -> Parser<'a> {
         Self { tokens }
     }
 
@@ -80,7 +83,7 @@ impl<'a> Parser<'a> {
     fn equality(&mut self) -> Option<Expression> {
         let mut left = self.comparison()?;
         while let Some(operator) = self.matches_any(Self::TOKENS_EQUALITY) {
-            let operator = BinaryOperator::from_token(operator).unwrap();
+            let operator = BinaryOperator::from_token(operator.kind()).unwrap();
             let right = self.comparison()?;
             left = Expression::binary(Binary::new(left, right, operator));
         }
@@ -90,7 +93,7 @@ impl<'a> Parser<'a> {
     fn comparison(&mut self) -> Option<Expression> {
         let mut left = self.term()?;
         while let Some(operator) = self.matches_any(Self::TOKENS_COMPARISON) {
-            let operator = BinaryOperator::from_token(operator).unwrap();
+            let operator = BinaryOperator::from_token(operator.kind()).unwrap();
             let right = self.term()?;
             left = Expression::binary(Binary::new(left, right, operator))
         }
@@ -100,7 +103,7 @@ impl<'a> Parser<'a> {
     fn term(&mut self) -> Option<Expression> {
         let mut left = self.factor()?;
         while let Some(operator) = self.matches_any(Self::TOKENS_TERM) {
-            let operator = BinaryOperator::from_token(operator).unwrap();
+            let operator = BinaryOperator::from_token(operator.kind()).unwrap();
             let right = self.factor()?;
             left = Expression::binary(Binary::new(left, right, operator))
         }
@@ -110,7 +113,7 @@ impl<'a> Parser<'a> {
         let mut left = self.unary()?;
 
         while let Some(operator) = self.matches_any(Self::TOKENS_FACTOR) {
-            let operator = BinaryOperator::from_token(operator).unwrap();
+            let operator = BinaryOperator::from_token(operator.kind()).unwrap();
             let right = self.unary()?;
             left = Expression::binary(Binary::new(left, right, operator));
         }
@@ -123,7 +126,7 @@ impl<'a> Parser<'a> {
         if let Some(operator) = operator {
             let right = self.unary()?;
             Some(Expression::unary(Unary::new(
-                UnaryOperator::from_token(operator).unwrap(),
+                UnaryOperator::from_token(operator.kind().clone()).unwrap(),
                 right,
             )))
         } else {
@@ -133,15 +136,19 @@ impl<'a> Parser<'a> {
     fn primary(&mut self) -> Option<Expression> {
         let t = self.advance()?;
 
-        match t {
+        match t.kind() {
             TokenKind::LeftParen => {
                 let expr = Expression::grouping(Grouping::new(self.expression()?));
-                self.expect(TokenKind::RightParen);
+                self.expect(&TokenKind::RightParen);
                 Some(expr)
             }
             TokenKind::Nil => Some(Expression::Literal(crate::ast::Literal::Nil)),
-            TokenKind::String(s) => Some(Expression::Literal(crate::ast::Literal::String(s))),
-            TokenKind::Number(n) => Some(Expression::Literal(crate::ast::Literal::Number(n))),
+            TokenKind::String(s) => {
+                Some(Expression::Literal(crate::ast::Literal::String(s.clone())))
+            }
+            TokenKind::Number(n) => {
+                Some(Expression::Literal(crate::ast::Literal::Number(n.clone())))
+            }
             TokenKind::False => Some(Expression::Literal(crate::ast::Literal::False)),
             TokenKind::True => Some(Expression::Literal(crate::ast::Literal::True)),
             _ => Some(todo!("primary fallthrough")),
@@ -151,9 +158,10 @@ impl<'a> Parser<'a> {
     fn matches_any<I: IntoIterator<Item = TokenKind>>(
         &mut self,
         token_options: I,
-    ) -> Option<TokenKind> {
+    ) -> Option<Token> {
         let next_token = self.peek();
-        if next_token.is_some_and(|next_token| token_options.into_iter().any(|t| &t == next_token))
+        if next_token
+            .is_some_and(|next_token| token_options.into_iter().any(|t| &t == next_token.kind()))
         {
             self.advance()
         } else {
@@ -161,11 +169,11 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn peek(&self) -> Option<&TokenKind> {
+    fn peek(&self) -> Option<&Token> {
         self.tokens.first()
     }
 
-    fn advance(&mut self) -> Option<TokenKind> {
+    fn advance(&mut self) -> Option<Token> {
         match self.tokens.first() {
             Some(t) => {
                 self.tokens = &self.tokens[1..self.tokens.len()];
@@ -175,9 +183,9 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn expect(&mut self, expected_token: TokenKind) {
+    fn expect(&mut self, expected_token: &TokenKind) {
         let t = self.advance().expect("not be at end");
-        if t != expected_token {
+        if t.kind() != expected_token {
             panic!("expected {expected_token:?} got {:?}", t)
         }
     }
