@@ -1,7 +1,7 @@
 use crate::{
     ast::Expression,
     parser::Parser,
-    scanner::{Token, TokenKind},
+    scanner::Token,
 };
 
 mod ast;

@@ -22,7 +22,7 @@ impl Visitor for PrintVisitor<'_, '_> {
     }
 
     fn visit_literal(&mut self, literal: &Literal) -> Result<(), std::fmt::Error> {
-        write!(self.formatter, "{}", literal)
+        write!(self.formatter, "{literal}")
     }
 
     fn visit_unary(&mut self, unary: &Unary) -> Result<(), std::fmt::Error> {
@@ -45,7 +45,7 @@ impl Visitor for PrintVisitor<'_, '_> {
     type Output = Result<(), std::fmt::Error>;
 }
 
-impl<'wrapper> fmt::Display for PrintWrapper<'wrapper> {
+impl fmt::Display for PrintWrapper<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result<(), std::fmt::Error> {
         let mut visitor = PrintVisitor { formatter: f };
         visitor.visit_expression(self.inner)

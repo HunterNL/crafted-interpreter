@@ -68,7 +68,7 @@ impl<'a> Parser<'a> {
     const TOKENS_FACTOR: [TokenKind; 2] = [TokenKind::Star, TokenKind::Slash];
     const TOKENS_UNARY: [TokenKind; 2] = [TokenKind::Bang, TokenKind::Minus];
 
-    pub fn new(tokens: &'a [Token]) -> Parser<'a> {
+    pub fn new(tokens: &'a [Token]) -> Self {
         Self { tokens }
     }
 
@@ -147,7 +147,7 @@ impl<'a> Parser<'a> {
                 Some(Expression::Literal(crate::ast::Literal::String(s.clone())))
             }
             TokenKind::Number(n) => {
-                Some(Expression::Literal(crate::ast::Literal::Number(n.clone())))
+                Some(Expression::Literal(crate::ast::Literal::Number(*n)))
             }
             TokenKind::False => Some(Expression::Literal(crate::ast::Literal::False)),
             TokenKind::True => Some(Expression::Literal(crate::ast::Literal::True)),
@@ -185,8 +185,6 @@ impl<'a> Parser<'a> {
 
     fn expect(&mut self, expected_token: &TokenKind) {
         let t = self.advance().expect("not be at end");
-        if t.kind() != expected_token {
-            panic!("expected {expected_token:?} got {:?}", t)
-        }
+        assert!(!(t.kind() != expected_token), "expected {expected_token:?} got {t:?}")
     }
 }

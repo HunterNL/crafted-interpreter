@@ -68,17 +68,17 @@ pub struct Unary {
     expression: Expression,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UnaryOperator {
     Minus,
     Bang,
 }
 
 impl UnaryOperator {
-    pub fn from_token(t: TokenKind) -> Result<UnaryOperator, ()> {
+    pub fn from_token(t: TokenKind) -> Result<Self, ()> {
         match t {
-            TokenKind::Minus => Ok(UnaryOperator::Minus),
-            TokenKind::Bang => Ok(UnaryOperator::Bang),
+            TokenKind::Minus => Ok(Self::Minus),
+            TokenKind::Bang => Ok(Self::Bang),
             _ => Err(()),
         }
     }
@@ -91,7 +91,7 @@ pub struct Binary {
     operator: BinaryOperator,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BinaryOperator {
     EqualEqual,
     NotEqual,
@@ -106,18 +106,18 @@ pub enum BinaryOperator {
 }
 
 impl BinaryOperator {
-    pub fn from_token(t: &TokenKind) -> Result<BinaryOperator, ()> {
+    pub fn from_token(t: &TokenKind) -> Result<Self, ()> {
         match t {
-            TokenKind::Minus => Ok(BinaryOperator::Minus),
-            TokenKind::Plus => Ok(BinaryOperator::Plus),
-            TokenKind::Slash => Ok(BinaryOperator::Slash),
-            TokenKind::Star => Ok(BinaryOperator::Star),
-            TokenKind::BangEqual => Ok(BinaryOperator::NotEqual),
-            TokenKind::EqualEqual => Ok(BinaryOperator::EqualEqual),
-            TokenKind::Greater => Ok(BinaryOperator::GreatherThan),
-            TokenKind::GreaterEqual => Ok(BinaryOperator::GreatherThanEqual),
-            TokenKind::Less => Ok(BinaryOperator::LessThan),
-            TokenKind::LessEqual => Ok(BinaryOperator::LessThanEqual),
+            TokenKind::Minus => Ok(Self::Minus),
+            TokenKind::Plus => Ok(Self::Plus),
+            TokenKind::Slash => Ok(Self::Slash),
+            TokenKind::Star => Ok(Self::Star),
+            TokenKind::BangEqual => Ok(Self::NotEqual),
+            TokenKind::EqualEqual => Ok(Self::EqualEqual),
+            TokenKind::Greater => Ok(Self::GreatherThan),
+            TokenKind::GreaterEqual => Ok(Self::GreatherThanEqual),
+            TokenKind::Less => Ok(Self::LessThan),
+            TokenKind::LessEqual => Ok(Self::LessThanEqual),
             _ => Err(()),
         }
     }

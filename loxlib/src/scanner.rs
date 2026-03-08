@@ -11,13 +11,13 @@ pub struct TokenIterator<'a> {
     errors: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Location {
     row: u32,
     column: u32,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Origin {
     File,
 }
@@ -266,7 +266,7 @@ impl<'a> Scanner<'a> {
                 return Some(skipped.to_string());
             }
             None => self.source = "",
-        };
+        }
         None
     }
 

@@ -7,6 +7,6 @@ default:
 clippy-pedantic:
 	cargo clippy -- {{clippy_config}}
 clippy-pedantic-fix:
-	cargo clippy --fix -- {{clippy_config}}
+	cargo clippy --fix --lib -p loxlib -- {{clippy_config}}
 clippy-pedantic-fix-dirty:
-	cargo clippy --fix --allow-dirty -- {{clippy_config}}
+	cargo clippy --fix --lib -p loxlib --allow-dirty -- {{clippy_config}}
