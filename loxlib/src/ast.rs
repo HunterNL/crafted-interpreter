@@ -1,9 +1,11 @@
 use crate::scanner::TokenKind;
 
 mod display;
+mod evaluate;
 mod parenthesize;
 mod print;
 
+pub use evaluate::evaluate_expression;
 pub use print::expression_to_string;
 
 /// Grammer:

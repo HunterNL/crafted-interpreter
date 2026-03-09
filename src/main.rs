@@ -5,7 +5,7 @@ use std::{
     path::Path,
 };
 
-use loxlib::expression_to_string;
+use loxlib::{evaluate_expression, expression_to_string};
 
 fn main() {
     let first_arg = env::args().nth(1); //0 is likely the binary location
@@ -37,7 +37,12 @@ fn run_repl() {
             errors.iter().for_each(|e| {
                 println!("{e}");
             });
-            println!("{}", expression_to_string(&a))
+            println!("{}", expression_to_string(&a));
+
+            match evaluate_expression(&a) {
+                Ok(e) => println!("{e}"),
+                Err(e) => println!("{e:?}"),
+            }
         }
     }
 }

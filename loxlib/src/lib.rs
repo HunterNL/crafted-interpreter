@@ -9,6 +9,7 @@ mod parser;
 mod scanner;
 use scanner::Scanner;
 
+pub use ast::evaluate_expression;
 pub use ast::expression_to_string;
 
 pub fn scan_tokens(str: &str) -> Vec<Token> {
