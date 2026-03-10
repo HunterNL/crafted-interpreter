@@ -27,21 +27,21 @@ fn run_repl() {
 
         let tokens = loxlib::scan_tokens(&input);
 
-        println!("{tokens:?}");
+        // println!("{tokens:?}");
 
-        let ast = loxlib::parse_tokens(&tokens);
+        let (expression, errors) = loxlib::parse_tokens(&tokens);
 
-        println!("{ast:?}");
+        if !errors.is_empty() {
+            println!("Parsing errors:");
+            errors.iter().for_each(|e| println!("{e}"));
+        }
 
-        if let (Some(a), errors) = ast {
-            errors.iter().for_each(|e| {
-                println!("{e}");
-            });
+        if let Some(a) = expression {
             println!("{}", expression_to_string(&a));
 
             match evaluate_expression(&a) {
                 Ok(e) => println!("{e}"),
-                Err(e) => println!("{e:?}"),
+                Err(e) => println!("Runtime error:{e:?}"),
             }
         }
     }
