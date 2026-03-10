@@ -158,6 +158,15 @@ impl Visitor for EvaluationVisitor {
                 Ok(LV::String(a))
             }
 
+            // *
+            (O::Star, LV::Number(a), LV::Number(b)) => Ok(LV::Number(a * b)),
+
+            // /
+            (O::Slash, LV::Number(_), LV::Number(0.0)) => {
+                Err(EvaluationError::Plain("Cannot divide by zero".to_owned()))
+            }
+            (O::Slash, LV::Number(a), LV::Number(b)) => Ok(LV::Number(a / b)),
+
             //-
             (O::Minus, LV::Number(a), LV::Number(b)) => Ok(LV::Number(a - b)),
 
