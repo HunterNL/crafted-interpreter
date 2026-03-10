@@ -7,9 +7,19 @@ mod print;
 
 pub use evaluate::evaluate_expression;
 pub use print::expression_to_string;
+pub use print::program_to_string;
 
+pub use evaluate::run_program;
 /// Grammer:
 ///
+///
+/// program        → statement* EOF ;
+///
+/// statement      → exprStmt
+///                | printStmt ;
+///
+/// exprStmt       → expression ";" ;
+/// printStmt      → "print" expression ";" ;
 /// expression     → literal
 ///                | unary
 ///                | binary
@@ -21,6 +31,17 @@ pub use print::expression_to_string;
 /// binary         → expression operator expression ;
 /// operator       → "==" | "!=" | "<" | "<=" | ">" | ">="
 ///                | "+"  | "-"  | "*" | "/" ;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Program {
+    pub statements: Vec<Statement>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Statement {
+    Expression(Expression),
+    PrintStatement(Expression),
+}
 #[derive(Debug, Clone)]
 pub enum Node {
     Expression(Expression),
@@ -127,6 +148,8 @@ impl BinaryOperator {
 
 pub trait Visitor {
     type Output;
+    fn visit_program(&mut self, program: &Program) -> Self::Output;
+    fn visit_statement(&mut self, statement: &Statement) -> Self::Output;
     fn visit_expression(&mut self, expr: &Expression) -> Self::Output;
     fn visit_literal(&mut self, literal: &Literal) -> Self::Output;
     fn visit_unary(&mut self, unary: &Unary) -> Self::Output;

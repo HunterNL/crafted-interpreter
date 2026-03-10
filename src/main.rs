@@ -5,7 +5,7 @@ use std::{
     path::Path,
 };
 
-use loxlib::{evaluate_expression, expression_to_string};
+use loxlib::{evaluate_expression, expression_to_string, program_to_string, run_program};
 
 fn main() {
     let first_arg = env::args().nth(1); //0 is likely the binary location
@@ -29,7 +29,7 @@ fn run_repl() {
 
         // println!("{tokens:?}");
 
-        let (expression, errors) = loxlib::parse_tokens(&tokens);
+        let (expression, errors) = loxlib::parse_program(&tokens);
 
         if !errors.is_empty() {
             println!("Parsing errors:");
@@ -37,10 +37,10 @@ fn run_repl() {
         }
 
         if let Some(a) = expression {
-            println!("{}", expression_to_string(&a));
+            println!("{}", program_to_string(&a));
 
-            match evaluate_expression(&a) {
-                Ok(e) => println!("{e}"),
+            match run_program(&a) {
+                Ok(()) => println!("Done"),
                 Err(e) => println!("Runtime error:{e:?}"),
             }
         }

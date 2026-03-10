@@ -12,6 +12,7 @@ struct ParenthesizeVisitor<'fmt, 'buf> {
 }
 
 impl Visitor for ParenthesizeVisitor<'_, '_> {
+    type Output = Result<(), std::fmt::Error>;
     fn visit_expression(&mut self, e: &Expression) -> Result<(), std::fmt::Error> {
         match e {
             Expression::Literal(literal) => self.visit_literal(literal),
@@ -46,7 +47,24 @@ impl Visitor for ParenthesizeVisitor<'_, '_> {
         self.formatter.write_str(")")
     }
 
-    type Output = Result<(), std::fmt::Error>;
+    fn visit_program(&mut self, program: &super::Program) -> Self::Output {
+        self.formatter.write_str("(program ")?;
+        for statement in &program.statements {
+            self.visit_statement(statement)?;
+        }
+        self.formatter.write_str(")")
+    }
+
+    fn visit_statement(&mut self, statement: &super::Statement) -> Self::Output {
+        match statement {
+            super::Statement::Expression(expression) => self.visit_expression(expression),
+            super::Statement::PrintStatement(expression) => {
+                self.formatter.write_str("(print )")?;
+                self.visit_expression(expression)?;
+                self.formatter.write_str(")")
+            }
+        }
+    }
 }
 
 impl fmt::Display for ParenWrapper<'_> {

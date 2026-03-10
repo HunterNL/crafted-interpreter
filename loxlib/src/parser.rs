@@ -8,7 +8,7 @@
 /// primary        → NUMBER | STRING | "true" | "false" | "nil"
 //           | "(" expression ")" ;
 use crate::{
-    ast::{Binary, BinaryOperator, Expression, Grouping, Unary, UnaryOperator},
+    ast::{Binary, BinaryOperator, Expression, Grouping, Program, Statement, Unary, UnaryOperator},
     scanner::{Token, TokenKind},
 };
 
@@ -87,12 +87,44 @@ impl<'a> Parser<'a> {
         }
     }
 
-    pub fn parse(mut self) -> (Option<Expression>, Vec<ParserError>) {
+    pub fn parse(mut self) -> (Option<Program>, Vec<ParserError>) {
+        let program = self.program();
+        program.as_ref().inspect_err(|e| {
+            self.errors.push(e.clone().clone());
+        });
+        (program.ok(), self.errors)
+    }
+
+    pub fn parse_expression(mut self) -> (Option<Expression>, Vec<ParserError>) {
         let expression = self.expression();
         expression.as_ref().inspect_err(|e| {
             self.errors.push(e.clone().clone());
         });
         (expression.ok(), self.errors)
+    }
+
+    fn program(&mut self) -> Result<Program, ParserError> {
+        let mut program = Program { statements: vec![] };
+        while self
+            .peek()
+            .ok_or(ParserError::UnexpecteEndOfFile(UnexpectedEndOfFile))?
+            .kind()
+            != &TokenKind::Eof
+        {
+            program.statements.push(self.statement()?);
+        }
+        Ok(program)
+    }
+
+    fn statement(&mut self) -> Result<Statement, ParserError> {
+        let statement = if self.matches(TokenKind::Print) {
+            Statement::PrintStatement(self.expression()?)
+        } else {
+            Statement::Expression(self.expression()?)
+        };
+
+        self.expect(&TokenKind::Semicolon)?;
+        Ok(statement)
     }
 
     fn expression(&mut self) -> Result<Expression, ParserError> {
@@ -189,6 +221,16 @@ impl<'a> Parser<'a> {
             self.advance()
         } else {
             None
+        }
+    }
+
+    fn matches(&mut self, expected: TokenKind) -> bool {
+        let out = self.peek();
+        if out.is_some_and(|t| t.kind() == &expected) {
+            self.advance().unwrap();
+            true
+        } else {
+            false
         }
     }
 

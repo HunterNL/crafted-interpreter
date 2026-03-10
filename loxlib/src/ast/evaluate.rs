@@ -5,7 +5,7 @@ use std::{
 };
 
 use crate::ast::{
-    Binary, BinaryOperator, Expression, Grouping, Literal, Unary, UnaryOperator, Visitor,
+    Binary, BinaryOperator, Expression, Grouping, Literal, Program, Unary, UnaryOperator, Visitor,
 };
 
 struct EvaluationVisitor {
@@ -17,6 +17,10 @@ pub fn evaluate_expression(e: &Expression) -> Result<LoxValue, EvaluationError> 
     v.visit_expression(e)
 }
 
+pub fn run_program(p: &Program) -> Result<(), EvaluationError> {
+    let mut v = EvaluationVisitor {};
+    v.visit_program(p).map(|_| ())
+}
 pub enum LoxValue {
     String(String),
     Number(f64),
@@ -84,6 +88,7 @@ pub enum EvaluationError {
 }
 
 impl Visitor for EvaluationVisitor {
+    type Output = Result<LoxValue, EvaluationError>;
     fn visit_expression(&mut self, e: &Expression) -> Result<LoxValue, EvaluationError> {
         match e {
             Expression::Literal(literal) => self.visit_literal(literal),
@@ -182,7 +187,24 @@ impl Visitor for EvaluationVisitor {
         self.visit_expression(&grouping.inner)
     }
 
-    type Output = Result<LoxValue, EvaluationError>;
+    fn visit_program(&mut self, program: &super::Program) -> Self::Output {
+        for statement in &program.statements {
+            self.visit_statement(statement)?;
+        }
+
+        Ok(LoxValue::Nil)
+    }
+
+    fn visit_statement(&mut self, statement: &super::Statement) -> Self::Output {
+        match statement {
+            super::Statement::Expression(expression) => self.visit_expression(expression),
+            super::Statement::PrintStatement(expression) => {
+                let result = self.visit_expression(expression)?;
+                println!("{result}");
+                Ok(LoxValue::Nil)
+            }
+        }
+    }
 }
 
 #[cfg(test)]
