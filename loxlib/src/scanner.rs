@@ -204,10 +204,12 @@ impl<'a> Scanner<'a> {
     }
 
     fn matches(&mut self, c: char) -> bool {
-        let out = self.advance();
+        let out = self.peek();
         if out != Some(c) {
             return false;
         }
+        self.advance().unwrap();
+
         true
     }
 
@@ -491,6 +493,10 @@ mod tests {
             ("1.5", vec![TK::Number(1.5), TK::Eof]),
             // ("-1.5", vec![TK::Number(-1.5), TK::Eof]),
             ("1.508", vec![TK::Number(1.508), TK::Eof]),
+            (
+                "1/1",
+                vec![TK::Number(1.0), TK::Slash, TK::Number(1.0), TK::Eof],
+            ),
         ] {
             let output: Vec<_> = Scanner::new(input)
                 .scan_tokens()
